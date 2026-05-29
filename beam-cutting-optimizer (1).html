@@ -1,0 +1,1758 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CutOptima — Optimizador de Corte de Vigas</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Barlow:wght@300;400;500;600;700;900&display=swap" rel="stylesheet" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg:#0d1117; --bg2:#161b22; --bg3:#1c2128;
+  --border:#30363d; --border2:#21262d;
+  --text:#e6edf3; --text2:#8b949e; --text3:#6e7681;
+  --accent:#58a6ff; --accent2:#1f6feb;
+  --green:#3fb950; --yellow:#d29922; --orange:#f0883e;
+  --red:#f85149; --purple:#bc8cff; --teal:#39d353;
+  --mono:'Space Mono',monospace; --sans:'Barlow',sans-serif;
+  --radius:8px;
+}
+html { scroll-behavior:smooth; }
+body { font-family:var(--sans); background:var(--bg); color:var(--text); min-height:100vh; line-height:1.5; overflow-x:hidden; }
+body::before { content:''; position:fixed; inset:0; background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E"); pointer-events:none; z-index:0; opacity:0.4; }
+::-webkit-scrollbar{width:6px} ::-webkit-scrollbar-track{background:var(--bg2)} ::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+/* HEADER */
+header { position:sticky; top:0; z-index:100; background:rgba(13,17,23,.92); backdrop-filter:blur(12px); border-bottom:1px solid var(--border); padding:0 32px; display:flex; align-items:center; gap:16px; height:60px; }
+.logo { display:flex; align-items:center; gap:10px; font-family:var(--mono); font-weight:700; font-size:18px; color:var(--accent); }
+.logo-icon { width:32px; height:32px; background:linear-gradient(135deg,var(--accent2),var(--accent)); border-radius:6px; display:flex; align-items:center; justify-content:center; font-size:16px; }
+.header-sub { font-family:var(--mono); font-size:11px; color:var(--text3); letter-spacing:1px; text-transform:uppercase; }
+header nav { margin-left:auto; display:flex; gap:8px; }
+.nav-btn { font-family:var(--sans); font-size:13px; font-weight:500; padding:6px 14px; border-radius:var(--radius); border:1px solid var(--border); background:transparent; color:var(--text2); cursor:pointer; transition:all .2s; }
+.nav-btn:hover { border-color:var(--accent); color:var(--accent); background:rgba(88,166,255,.08); }
+.nav-btn.primary { background:var(--accent2); border-color:var(--accent2); color:#fff; }
+.nav-btn.primary:hover { background:var(--accent); border-color:var(--accent); }
+/* MAIN */
+main { position:relative; z-index:1; max-width:1400px; margin:0 auto; padding:32px 24px; display:grid; gap:24px; }
+/* SECTION TITLE */
+.section-title { font-family:var(--mono); font-size:11px; font-weight:700; letter-spacing:2px; text-transform:uppercase; color:var(--text3); display:flex; align-items:center; gap:8px; margin-bottom:14px; }
+.section-title::after { content:''; flex:1; height:1px; background:linear-gradient(90deg,var(--border),transparent); }
+/* CARD */
+.card { background:var(--bg2); border:1px solid var(--border); border-radius:var(--radius); padding:20px; transition:border-color .2s; }
+.card-header { font-weight:600; font-size:15px; margin-bottom:16px; display:flex; align-items:center; gap:8px; padding-bottom:12px; border-bottom:1px solid var(--border2); }
+/* INPUTS */
+label { display:block; font-size:12px; font-weight:600; color:var(--text2); margin-bottom:6px; font-family:var(--mono); letter-spacing:0.5px; }
+input[type=text],input[type=number],select,textarea { width:100%; padding:8px 12px; background:var(--bg3); border:1px solid var(--border); border-radius:var(--radius); color:var(--text); font-family:var(--mono); font-size:13px; transition:border-color .2s,box-shadow .2s; outline:none; }
+input:focus,select:focus,textarea:focus { border-color:var(--accent); box-shadow:0 0 0 3px rgba(88,166,255,.15); }
+input::placeholder,textarea::placeholder { color:var(--text3); }
+select option { background:var(--bg3); }
+/* GRIDS */
+.grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+.grid-3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px; }
+.grid-4 { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; }
+.grid-5 { display:grid; grid-template-columns:repeat(5,1fr); gap:16px; }
+/* STAT CARDS */
+.stat-card { background:var(--bg2); border:1px solid var(--border); border-radius:var(--radius); padding:18px 20px; display:flex; flex-direction:column; gap:4px; position:relative; overflow:hidden; transition:transform .2s,border-color .2s; }
+.stat-card:hover { transform:translateY(-2px); border-color:var(--accent); }
+.stat-card::before { content:''; position:absolute; top:0; left:0; right:0; height:2px; background:linear-gradient(90deg,var(--accent2),var(--accent)); }
+.stat-card.green::before { background:linear-gradient(90deg,#238636,var(--green)); }
+.stat-card.yellow::before { background:linear-gradient(90deg,#9e6a03,var(--yellow)); }
+.stat-card.red::before { background:linear-gradient(90deg,#b62324,var(--red)); }
+.stat-card.purple::before { background:linear-gradient(90deg,#6e40c9,var(--purple)); }
+.stat-label { font-family:var(--mono); font-size:11px; color:var(--text3); letter-spacing:1px; text-transform:uppercase; }
+.stat-value { font-family:var(--mono); font-size:28px; font-weight:700; color:var(--text); line-height:1; }
+.stat-sub { font-size:12px; color:var(--text2); }
+/* BUTTONS */
+button { cursor:pointer; font-family:var(--sans); font-weight:600; border:none; outline:none; transition:all .2s; }
+.btn { padding:9px 18px; border-radius:var(--radius); font-size:13px; display:inline-flex; align-items:center; gap:6px; }
+.btn-primary { background:var(--accent2); color:#fff; }
+.btn-primary:hover { background:var(--accent); transform:translateY(-1px); box-shadow:0 4px 16px rgba(88,166,255,.3); }
+.btn-secondary { background:var(--bg3); color:var(--text2); border:1px solid var(--border); }
+.btn-secondary:hover { border-color:var(--accent); color:var(--accent); }
+.btn-sm { padding:5px 10px; font-size:12px; }
+.btn-lg { padding:12px 24px; font-size:15px; }
+/* TABLE */
+.table-wrap { overflow-x:auto; }
+table { width:100%; border-collapse:collapse; font-size:13px; }
+thead tr { border-bottom:2px solid var(--border); }
+thead th { font-family:var(--mono); font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:1px; color:var(--text3); padding:10px 12px; text-align:left; }
+tbody tr { border-bottom:1px solid var(--border2); transition:background .15s; }
+tbody tr:hover { background:rgba(88,166,255,.04); }
+tbody td { padding:10px 12px; font-family:var(--mono); color:var(--text2); }
+tbody td:first-child { color:var(--text); font-weight:600; }
+.badge { display:inline-block; padding:2px 8px; border-radius:20px; font-size:11px; font-weight:700; font-family:var(--mono); }
+.badge-blue { background:rgba(88,166,255,.15); color:var(--accent); }
+.badge-green { background:rgba(63,185,80,.15); color:var(--green); }
+.badge-yellow { background:rgba(210,153,34,.15); color:var(--yellow); }
+.badge-red { background:rgba(248,81,73,.15); color:var(--red); }
+.badge-purple { background:rgba(188,140,255,.15); color:var(--purple); }
+/* BEAM VIZ */
+.beam-container { background:var(--bg3); border:1px solid var(--border2); border-radius:var(--radius); padding:16px; margin-bottom:12px; }
+.beam-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; flex-wrap:wrap; gap:6px; }
+.beam-title { font-family:var(--mono); font-size:12px; font-weight:700; color:var(--text); }
+.beam-meta { font-family:var(--mono); font-size:11px; color:var(--text3); }
+.beam-svg-wrap { width:100%; overflow:hidden; }
+.beam-svg-wrap svg { width:100%; height:48px; display:block; }
+.beam-legend { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+.legend-item { display:flex; align-items:center; gap:5px; font-family:var(--mono); font-size:11px; color:var(--text3); }
+.legend-dot { width:10px; height:10px; border-radius:2px; flex-shrink:0; }
+/* PROGRESS */
+.progress-bar { height:6px; background:var(--bg3); border-radius:3px; overflow:hidden; margin-top:6px; }
+.progress-fill { height:100%; border-radius:3px; background:linear-gradient(90deg,var(--accent2),var(--accent)); transition:width .6s cubic-bezier(.34,1.56,.64,1); }
+.progress-fill.green { background:linear-gradient(90deg,#238636,var(--green)); }
+.progress-fill.yellow { background:linear-gradient(90deg,#9e6a03,var(--yellow)); }
+.progress-fill.red { background:linear-gradient(90deg,#b62324,var(--red)); }
+/* UPLOAD */
+.upload-zone { border:2px dashed var(--border); border-radius:var(--radius); padding:32px; text-align:center; transition:all .2s; cursor:pointer; background:var(--bg3); }
+.upload-zone:hover,.upload-zone.drag { border-color:var(--accent); background:rgba(88,166,255,.06); }
+.upload-zone .icon { font-size:36px; margin-bottom:8px; }
+/* CUTS EDITOR */
+.cuts-editor { display:grid; gap:8px; }
+.cut-row { display:grid; grid-template-columns:1fr 1fr 80px; gap:8px; align-items:center; }
+.cut-row .remove-btn { background:none; border:1px solid var(--border); color:var(--text3); padding:8px; border-radius:var(--radius); font-size:14px; transition:all .2s; }
+.cut-row .remove-btn:hover { border-color:var(--red); color:var(--red); }
+/* TABS */
+.tabs { display:flex; gap:0; border-bottom:1px solid var(--border); margin-bottom:20px; }
+.tab { padding:10px 18px; font-size:13px; font-weight:600; color:var(--text3); cursor:pointer; border-bottom:2px solid transparent; transition:all .2s; margin-bottom:-1px; background:none; border-radius:0; }
+.tab:hover { color:var(--text); }
+.tab.active { color:var(--accent); border-bottom-color:var(--accent); }
+/* ALERT */
+.alert { padding:12px 16px; border-radius:var(--radius); font-size:13px; display:flex; align-items:flex-start; gap:10px; margin-bottom:12px; }
+.alert-info { background:rgba(88,166,255,.1); border:1px solid rgba(88,166,255,.2); color:var(--accent); }
+.alert-warn { background:rgba(210,153,34,.1); border:1px solid rgba(210,153,34,.2); color:var(--yellow); }
+.alert-error { background:rgba(248,81,73,.1); border:1px solid rgba(248,81,73,.2); color:var(--red); }
+.alert-success { background:rgba(63,185,80,.1); border:1px solid rgba(63,185,80,.2); color:var(--green); }
+/* SECTION VIS */
+.section { display:none; }
+.section.visible { display:block; animation:fadeUp .4s ease both; }
+@keyframes fadeUp { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:translateY(0)} }
+.fade-up { animation:fadeUp .4s ease both; }
+/* EMPTY STATE */
+.empty-state { text-align:center; padding:48px 24px; color:var(--text3); font-family:var(--mono); font-size:13px; }
+.empty-state .big-icon { font-size:48px; margin-bottom:12px; opacity:.4; }
+/* REPEAT BADGE */
+.repeat-badge { display:inline-flex; align-items:center; gap:4px; background:rgba(188,140,255,.15); color:var(--purple); border:1px solid rgba(188,140,255,.25); border-radius:20px; padding:2px 10px; font-family:var(--mono); font-size:11px; font-weight:700; }
+/* ── BEAM MODE SELECTOR ── */
+.beam-mode-group { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-bottom:16px; }
+.beam-mode-card { border:2px solid var(--border); border-radius:var(--radius); padding:14px 12px; cursor:pointer; text-align:center; transition:all .2s; background:var(--bg3); user-select:none; }
+.beam-mode-card:hover { border-color:var(--accent); }
+.beam-mode-card.selected { border-color:var(--accent); background:rgba(88,166,255,.1); }
+.beam-mode-card.selected .mode-icon { color:var(--accent); }
+.mode-icon { font-size:24px; margin-bottom:6px; display:block; transition:all .2s; color:var(--text3); }
+.mode-label { font-family:var(--mono); font-size:11px; font-weight:700; letter-spacing:1px; text-transform:uppercase; color:var(--text); display:block; margin-bottom:4px; }
+.mode-desc { font-size:11px; color:var(--text3); line-height:1.4; }
+/* ── STOCK TABLE ── */
+.stock-row { display:grid; grid-template-columns:1fr 1fr 1fr 60px; gap:8px; align-items:center; margin-bottom:8px; }
+.stock-row .remove-btn { background:none; border:1px solid var(--border); color:var(--text3); padding:8px; border-radius:var(--radius); font-size:14px; transition:all .2s; }
+.stock-row .remove-btn:hover { border-color:var(--red); color:var(--red); }
+/* ── COMPARISON TABLE ── */
+.comparison-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:12px; margin-bottom:20px; }
+.comparison-card { background:var(--bg3); border:1px solid var(--border2); border-radius:var(--radius); padding:14px; position:relative; }
+.comparison-card.best { border-color:var(--green); }
+.comparison-card.best::after { content:'ÓPTIMO'; position:absolute; top:-1px; right:12px; background:var(--green); color:#000; font-family:var(--mono); font-size:9px; font-weight:700; padding:2px 7px; border-radius:0 0 4px 4px; letter-spacing:1px; }
+.comparison-card-title { font-family:var(--mono); font-size:12px; font-weight:700; color:var(--text); margin-bottom:10px; }
+.comparison-metric { display:flex; justify-content:space-between; font-family:var(--mono); font-size:11px; padding:4px 0; border-bottom:1px solid var(--border2); }
+.comparison-metric:last-child { border-bottom:none; }
+.comparison-metric .label { color:var(--text3); }
+.comparison-metric .value { color:var(--text); font-weight:700; }
+/* ── EDIT MODE ── */
+.edit-beam-block { background:var(--bg3); border:2px solid var(--border); border-radius:var(--radius); padding:14px; margin-bottom:10px; transition:border-color .2s; }
+.edit-beam-block.drag-over { border-color:var(--accent); background:rgba(88,166,255,.07); }
+.edit-beam-block.overflow  { border-color:var(--red); }
+.edit-beam-header { display:flex; align-items:center; gap:8px; margin-bottom:10px; flex-wrap:wrap; }
+.edit-beam-title  { font-family:var(--mono); font-size:12px; font-weight:700; color:var(--text); }
+.edit-beam-stats  { font-family:var(--mono); font-size:11px; color:var(--text3); margin-left:auto; display:flex; gap:12px; align-items:center; }
+.edit-cuts-zone   { display:flex; flex-wrap:wrap; gap:6px; min-height:38px; padding:6px; background:var(--bg2); border:1px dashed var(--border); border-radius:6px; }
+.edit-cut-pill    { display:inline-flex; align-items:center; gap:5px; background:var(--bg3); border:1px solid var(--border); border-radius:20px; padding:4px 10px; font-family:var(--mono); font-size:12px; font-weight:700; color:var(--text); cursor:grab; transition:all .15s; user-select:none; }
+.edit-cut-pill:hover  { border-color:var(--accent); color:var(--accent); transform:translateY(-1px); box-shadow:0 3px 10px rgba(88,166,255,.2); }
+.edit-cut-pill.dragging { opacity:.35; cursor:grabbing; }
+.edit-beam-bar    { height:8px; background:var(--bg2); border-radius:4px; overflow:hidden; margin-bottom:8px; }
+.edit-beam-fill   { height:100%; border-radius:4px; transition:width .3s,background .3s; }
+.edit-beam-del    { background:none; border:1px solid var(--border); color:var(--text3); border-radius:4px; padding:2px 7px; font-size:12px; transition:all .2s; }
+.edit-beam-del:hover { border-color:var(--red); color:var(--red); }
+.edit-drop-empty  { color:var(--text3); font-family:var(--mono); font-size:11px; padding:4px 0; width:100%; text-align:center; }
+
+.purchase-box { background:linear-gradient(135deg,rgba(31,111,235,.15),rgba(88,166,255,.08)); border:1px solid rgba(88,166,255,.3); border-radius:var(--radius); padding:18px 22px; display:flex; align-items:flex-start; gap:24px; flex-wrap:wrap; }
+.purchase-box .pur-label { font-family:var(--mono); font-size:11px; font-weight:700; letter-spacing:1px; text-transform:uppercase; color:var(--accent); margin-bottom:8px; }
+.purchase-items { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+.pur-item { background:rgba(88,166,255,.12); border:1px solid rgba(88,166,255,.25); border-radius:6px; padding:8px 16px; font-family:var(--mono); }
+.pur-item .pur-qty { font-size:22px; font-weight:900; color:var(--text); line-height:1; }
+.pur-item .pur-len { font-size:12px; color:var(--accent); }
+.pur-item .pur-meters { font-size:11px; color:var(--text3); margin-top:2px; }
+.pur-sep { font-size:20px; color:var(--text3); font-weight:300; }
+.pur-total { background:rgba(63,185,80,.1); border:1px solid rgba(63,185,80,.2); border-radius:6px; padding:8px 16px; font-family:var(--mono); }
+.pur-total .pur-qty { font-size:22px; font-weight:900; color:var(--green); line-height:1; }
+/* ── OFFCUTS ── */
+.offcut-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:10px; }
+.offcut-card { background:var(--bg3); border:1px solid rgba(63,185,80,.3); border-radius:var(--radius); padding:12px; display:flex; flex-direction:column; gap:3px; background:rgba(63,185,80,.04); }
+.offcut-label { font-family:var(--mono); font-size:10px; color:var(--text3); text-transform:uppercase; letter-spacing:0.5px; }
+.offcut-value { font-family:var(--mono); font-size:18px; font-weight:700; color:var(--green); }
+.offcut-beam  { font-family:var(--mono); font-size:11px; color:var(--text3); }
+/* ── WEIGHT/COST CARDS ── */
+.wc-row { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:24px; }
+ { display:inline-flex; align-items:center; gap:4px; background:rgba(88,166,255,.1); border:1px solid rgba(88,166,255,.2); border-radius:20px; padding:3px 10px; font-family:var(--mono); font-size:11px; color:var(--accent); margin:2px; }
+/* RESPONSIVE */
+@media(max-width:900px) {
+  .grid-4,.grid-5 { grid-template-columns:1fr 1fr; }
+  .grid-3 { grid-template-columns:1fr 1fr; }
+  .grid-2 { grid-template-columns:1fr; }
+  .beam-mode-group { grid-template-columns:1fr; }
+  main { padding:16px; }
+  header { padding:0 16px; }
+}
+@media(max-width:600px) {
+  .grid-4,.grid-5 { grid-template-columns:1fr; }
+  .cut-row,.stock-row { grid-template-columns:1fr 1fr 50px; }
+  .stock-row { grid-template-columns:1fr 1fr 50px; }
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">
+    <div class="logo-icon">✂</div>
+    CutOptima
+  </div>
+  <div class="header-sub">— Optimizador de Corte</div>
+  <nav>
+    <button class="nav-btn" onclick="loadExample()">📋 Ejemplo</button>
+    <button class="nav-btn" onclick="resetAll()">↺ Limpiar</button>
+    <button class="nav-btn primary" id="exportBtn" onclick="exportToExcel()" style="display:none">⬇ Exportar</button>
+    <button class="nav-btn" id="printBtn" onclick="printReport()" style="display:none">🖨 Imprimir</button>
+  </nav>
+</header>
+
+<main>
+
+<!-- ══ SECCIÓN CONFIG ══ -->
+<div>
+  <div class="section-title">⚙ Configuración del Proyecto</div>
+  <div class="grid-2" style="gap:24px">
+
+    <!-- LEFT: Perfil + parámetros -->
+    <div class="card">
+      <div class="card-header"><span>🔩</span> Parámetros Generales</div>
+      <div style="display:grid;gap:14px">
+
+        <div class="grid-2">
+          <div>
+            <label>TIPO / PERFIL</label>
+            <input type="text" id="beamType" placeholder="Ej: HEB 200, IPE 300…" />
+          </div>
+          <div>
+            <label>UNIDAD DE MEDIDA</label>
+            <select id="unit">
+              <option value="mm">mm — milímetros</option>
+              <option value="m">m — metros</option>
+              <option value="cm">cm — centímetros</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid-4">
+          <div>
+            <label>KERF (ancho de sierra)</label>
+            <input type="number" id="kerf" placeholder="3" min="0" step="0.1" />
+          </div>
+          <div>
+            <label>MÍNIMO DE CORTE</label>
+            <input type="number" id="minCut" placeholder="100" min="0" step="1" />
+          </div>
+          <div>
+            <label>PESO (kg/m lineal)</label>
+            <input type="number" id="weightPerM" placeholder="ej: 61.3" min="0" step="0.01" />
+          </div>
+          <div>
+            <label>PRECIO ($/m lineal)</label>
+            <input type="number" id="pricePerM" placeholder="ej: 4500" min="0" step="1" />
+          </div>
+        </div>
+
+        <!-- ── BEAM MODE ── -->
+        <div>
+          <label style="margin-bottom:10px">MODO DE VIGAS DISPONIBLES</label>
+          <div class="beam-mode-group">
+            <div class="beam-mode-card selected" onclick="selectMode('fixed')" id="mode-fixed">
+              <span class="mode-icon">📏</span>
+              <span class="mode-label">Largo Fijo</span>
+              <span class="mode-desc">Un solo largo de viga disponible</span>
+            </div>
+            <div class="beam-mode-card" onclick="selectMode('multi')" id="mode-multi">
+              <span class="mode-icon">📐</span>
+              <span class="mode-label">Multi-Largo</span>
+              <span class="mode-desc">Varios largos disponibles (ej: 6m y 12m)</span>
+            </div>
+            <div class="beam-mode-card" onclick="selectMode('auto')" id="mode-auto">
+              <span class="mode-icon">🤖</span>
+              <span class="mode-label">Auto-Optimizar</span>
+              <span class="mode-desc">El sistema elige la mejor combinación</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel modo FIJO -->
+        <div id="panel-fixed">
+          <div class="grid-2">
+            <div>
+              <label>LARGO DE VIGA</label>
+              <input type="number" id="fixedLength" placeholder="6000" min="0" step="1" />
+            </div>
+            <div>
+              <label>CANTIDAD DISPONIBLE</label>
+              <input type="number" id="fixedQty" placeholder="20" min="1" step="1" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel modo MULTI -->
+        <div id="panel-multi" style="display:none">
+          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px">
+            <label style="margin:0">STOCK DE VIGAS DISPONIBLES</label>
+            <button class="btn btn-secondary btn-sm" onclick="addStockRow()">+ Agregar largo</button>
+          </div>
+          <div id="stock-editor"></div>
+        </div>
+
+        <!-- Panel modo AUTO -->
+        <div id="panel-auto" style="display:none">
+          <div class="alert alert-info" style="margin-bottom:12px">
+            <span>🤖</span>
+            <div>El sistema probará todas las combinaciones posibles de los largos configurados y presentará la opción más eficiente, además de un comparativo.</div>
+          </div>
+          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px">
+            <label style="margin:0">LARGOS A COMPARAR</label>
+            <button class="btn btn-secondary btn-sm" onclick="addAutoLengthRow()">+ Agregar largo</button>
+          </div>
+          <div id="auto-lengths-editor"></div>
+          <div style="margin-top:12px">
+            <label>CANTIDAD MÁXIMA POR LARGO (límite de compra)</label>
+            <input type="number" id="autoMaxQty" placeholder="99 (sin límite)" min="1" step="1" />
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- RIGHT: Cortes requeridos -->
+    <div class="card">
+      <div class="card-header"><span>📂</span> Cortes Requeridos</div>
+      <div class="tabs">
+        <button class="tab active" onclick="switchTab('manual')">✏ Manual</button>
+        <button class="tab" onclick="switchTab('excel')">📊 Excel / CSV</button>
+      </div>
+      <div id="tab-manual">
+        <div id="cuts-editor" class="cuts-editor"></div>
+        <button class="btn btn-secondary btn-sm" style="margin-top:10px" onclick="addCutRow()">+ Agregar corte</button>
+      </div>
+      <div id="tab-excel" style="display:none">
+        <div class="upload-zone" id="upload-zone" onclick="document.getElementById('fileInput').click()"
+             ondragover="event.preventDefault();this.classList.add('drag')"
+             ondragleave="this.classList.remove('drag')"
+             ondrop="handleDrop(event)">
+          <div class="icon">📄</div>
+          <p>Arrastra tu archivo o haz clic para seleccionar</p>
+          <small>Formatos: .xlsx, .xls, .csv — columnas: <b>longitud</b> y <b>cantidad</b></small>
+        </div>
+        <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" style="display:none" onchange="handleFile(event)" />
+        <div id="file-preview" style="margin-top:12px"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- CALCULATE BUTTON -->
+  <div style="display:flex;justify-content:center;margin-top:20px">
+    <button class="btn btn-primary btn-lg" onclick="runOptimizer()">▶ Calcular Optimización</button>
+  </div>
+  <div id="calc-error" style="margin-top:12px"></div>
+</div>
+
+<!-- ══ RESULTADOS ══ -->
+<div id="results-section" class="section">
+
+  <!-- Comparativa (solo modo AUTO) -->
+  <div id="comparison-section" style="display:none">
+    <div class="section-title">⚖ Comparativa de Configuraciones</div>
+    <div class="comparison-grid" id="comparison-grid"></div>
+  </div>
+
+  <!-- RESUMEN DE COMPRA -->
+  <div class="section-title">🛒 Resumen de Compra</div>
+  <div id="purchase-summary" style="margin-bottom:24px"></div>
+
+  <!-- Stats -->
+  <div class="section-title">📊 Resumen General</div>
+  <div id="stats-row" class="grid-5" style="margin-bottom:12px">
+    <div class="stat-card">
+      <div class="stat-label">Vigas Utilizadas</div>
+      <div class="stat-value" id="stat-beams">—</div>
+      <div class="stat-sub" id="stat-beams-sub"></div>
+    </div>
+    <div class="stat-card purple">
+      <div class="stat-label">Largos en Uso</div>
+      <div class="stat-value" id="stat-lengths">—</div>
+      <div class="stat-sub" id="stat-lengths-sub"></div>
+    </div>
+    <div class="stat-card green">
+      <div class="stat-label">Eficiencia Promedio</div>
+      <div class="stat-value" id="stat-efficiency">—</div>
+      <div class="progress-bar"><div class="progress-fill green" id="stat-eff-bar" style="width:0%"></div></div>
+    </div>
+    <div class="stat-card yellow">
+      <div class="stat-label">Desperdicio Total</div>
+      <div class="stat-value" id="stat-waste">—</div>
+      <div class="stat-sub" id="stat-waste-sub"></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Cortes Totales</div>
+      <div class="stat-value" id="stat-cuts">—</div>
+      <div class="stat-sub" id="stat-cuts-sub"></div>
+    </div>
+  </div>
+  <!-- Peso y costo (condicional) -->
+  <div id="weight-cost-row" style="display:none;margin-bottom:24px"></div>
+
+  <!-- Breakdown por largo de viga (solo multi/auto) -->
+  <div id="length-breakdown-section" style="display:none;margin-bottom:24px">
+    <div class="section-title">📦 Desglose por Largo de Viga</div>
+    <div id="length-breakdown" class="grid-3"></div>
+  </div>
+
+  <!-- Patrones agrupados -->
+  <div class="section-title">🗂 Patrones de Corte Agrupados</div>
+  <div class="card" style="margin-bottom:24px">
+    <div id="patterns-container">
+      <div class="empty-state"><div class="big-icon">📐</div>Sin resultados</div>
+    </div>
+  </div>
+
+  <!-- Detalle por viga -->
+  <div class="section-title">🔎 Detalle por Viga</div>
+  <div class="card">
+    <div class="card-header">
+      <span>Distribución Visual de Cortes</span>
+      <span id="detail-count" style="font-family:var(--mono);font-size:12px;color:var(--text3);margin-left:auto"></span>
+      <button id="editModeBtn" class="btn btn-secondary btn-sm" style="margin-left:12px" onclick="toggleEditMode()">✏ Editar distribución</button>
+    </div>
+
+    <!-- EDIT MODE TOOLBAR -->
+    <div id="edit-toolbar" style="display:none;margin-bottom:14px;padding:12px 14px;background:rgba(88,166,255,.07);border:1px solid rgba(88,166,255,.2);border-radius:8px">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <span style="font-family:var(--mono);font-size:12px;color:var(--accent)">✏ MODO EDICIÓN</span>
+        <span style="font-size:12px;color:var(--text3)">Arrastra los cortes entre vigas para reorganizar</span>
+        <div style="margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <select id="newBeamLenSelect" style="width:auto;padding:6px 10px;font-size:12px"></select>
+          <button class="btn btn-secondary btn-sm" onclick="addEditBeam()">＋ Nueva viga</button>
+          <button class="btn btn-secondary btn-sm" id="undoBtn" onclick="undoEdit()" style="display:none">↩ Deshacer</button>
+          <button class="btn btn-secondary btn-sm" style="border-color:var(--red);color:var(--red)" onclick="cancelEdit()">✕ Cancelar</button>
+          <button class="btn btn-primary btn-sm" onclick="saveEdit()">✓ Confirmar</button>
+        </div>
+      </div>
+      <div id="edit-warnings" style="margin-top:8px"></div>
+    </div>
+
+    <div id="beams-detail"></div>
+  </div>
+
+  <!-- Tabla resumen -->
+  <div class="section-title" style="margin-top:24px">📋 Verificación de Cortes</div>
+  <div class="card">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Longitud</th>
+            <th>Requerida</th>
+            <th>Encontrada</th>
+            <th>Estado</th>
+          </tr>
+        </thead>
+        <tbody id="summary-table-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Sobrantes reutilizables -->
+  <div id="offcuts-section" style="display:none;margin-top:24px">
+    <div class="section-title">♻ Sobrantes Reutilizables</div>
+    <div class="card">
+      <div id="offcuts-container"></div>
+    </div>
+  </div>
+
+</div><!-- /results -->
+
+</main>
+
+<script>
+/* ════════════════════════════════════════════════
+   STATE
+════════════════════════════════════════════════ */
+let cutRows    = [];
+let stockRows  = [];   // { id, length, qty }
+let autoLengthRows = []; // { id, length }
+let lastResult = null;
+let rowCounter = 0;
+let beamMode   = 'fixed'; // 'fixed' | 'multi' | 'auto'
+
+const CUT_COLORS = [
+  '#58a6ff','#3fb950','#d29922','#f0883e','#bc8cff',
+  '#39d353','#f85149','#79c0ff','#56d364','#ffa657',
+  '#d2a8ff','#7ee787','#ff7b72','#a5d6ff','#b5f0a3',
+  '#ffb77b','#d8b4fe','#86efac','#fca5a5','#93c5fd'
+];
+
+// Distinct color per beam LENGTH (not cut length)
+const BEAM_LEN_COLORS = ['#58a6ff','#3fb950','#d29922','#f0883e','#bc8cff','#39d353'];
+
+function colorForLength(len, allLengths) {
+  return CUT_COLORS[allLengths.indexOf(len) % CUT_COLORS.length];
+}
+function colorForBeamLen(len, allBeamLens) {
+  return BEAM_LEN_COLORS[allBeamLens.indexOf(len) % BEAM_LEN_COLORS.length];
+}
+
+/* ════════════════════════════════════════════════
+   BEAM MODE
+════════════════════════════════════════════════ */
+function selectMode(mode) {
+  beamMode = mode;
+  ['fixed','multi','auto'].forEach(m => {
+    el('mode-'+m).classList.toggle('selected', m === mode);
+    el('panel-'+m).style.display = m === mode ? '' : 'none';
+  });
+}
+
+/* ════════════════════════════════════════════════
+   TABS
+════════════════════════════════════════════════ */
+function switchTab(name) {
+  el('tab-manual').style.display = name === 'manual' ? '' : 'none';
+  el('tab-excel').style.display  = name === 'excel'  ? '' : 'none';
+  document.querySelectorAll('.tab').forEach((t,i) =>
+    t.classList.toggle('active', (i===0&&name==='manual')||(i===1&&name==='excel'))
+  );
+}
+
+/* ════════════════════════════════════════════════
+   CUT ROWS
+════════════════════════════════════════════════ */
+function addCutRow(len='', qty=1) {
+  const id = ++rowCounter;
+  cutRows.push({ id, length: len, qty });
+  renderCutRows();
+}
+function removeCutRow(id) {
+  cutRows = cutRows.filter(r => r.id !== id);
+  renderCutRows();
+}
+function updateCutRow(id, field, value) {
+  const r = cutRows.find(r => r.id === id);
+  if (r) r[field] = field === 'qty' ? parseInt(value)||0 : parseFloat(value)||0;
+}
+function renderCutRows() {
+  const unit = el('unit').value;
+  el('cuts-editor').innerHTML = cutRows.map(r => `
+    <div class="cut-row fade-up">
+      <div>
+        <label>LONGITUD (${unit})</label>
+        <input type="number" value="${r.length||''}" placeholder="ej: 1500"
+          onchange="updateCutRow(${r.id},'length',this.value)" min="0" step="1" />
+      </div>
+      <div>
+        <label>CANTIDAD</label>
+        <input type="number" value="${r.qty||1}" placeholder="1"
+          onchange="updateCutRow(${r.id},'qty',this.value)" min="1" step="1" />
+      </div>
+      <div style="display:flex;align-items:flex-end;padding-bottom:1px">
+        <button class="remove-btn" onclick="removeCutRow(${r.id})">🗑</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+/* ════════════════════════════════════════════════
+   STOCK ROWS (multi mode)
+════════════════════════════════════════════════ */
+function addStockRow(len='', qty=10) {
+  const id = ++rowCounter;
+  stockRows.push({ id, length: len, qty });
+  renderStockRows();
+}
+function removeStockRow(id) {
+  stockRows = stockRows.filter(r => r.id !== id);
+  renderStockRows();
+}
+function updateStockRow(id, field, value) {
+  const r = stockRows.find(r => r.id === id);
+  if (r) r[field] = field === 'qty' ? parseInt(value)||0 : parseFloat(value)||0;
+}
+function renderStockRows() {
+  const unit = el('unit').value;
+  el('stock-editor').innerHTML = stockRows.map(r => `
+    <div class="stock-row fade-up">
+      <div>
+        <label>LARGO (${unit})</label>
+        <input type="number" value="${r.length||''}" placeholder="ej: 6000"
+          onchange="updateStockRow(${r.id},'length',this.value)" min="0" step="1" />
+      </div>
+      <div>
+        <label>CANTIDAD</label>
+        <input type="number" value="${r.qty||10}" placeholder="10"
+          onchange="updateStockRow(${r.id},'qty',this.value)" min="1" step="1" />
+      </div>
+      <div>
+        <label>ETIQUETA</label>
+        <input type="text" value="" placeholder="ej: 6m" id="stk-label-${r.id}"
+          onchange="updateStockRow(${r.id},'label',this.value)" />
+      </div>
+      <div style="display:flex;align-items:flex-end;padding-bottom:1px">
+        <button class="remove-btn" onclick="removeStockRow(${r.id})">🗑</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+/* ════════════════════════════════════════════════
+   AUTO LENGTH ROWS
+════════════════════════════════════════════════ */
+function addAutoLengthRow(len='') {
+  const id = ++rowCounter;
+  autoLengthRows.push({ id, length: len });
+  renderAutoLengthRows();
+}
+function removeAutoLengthRow(id) {
+  autoLengthRows = autoLengthRows.filter(r => r.id !== id);
+  renderAutoLengthRows();
+}
+function updateAutoLengthRow(id, value) {
+  const r = autoLengthRows.find(r => r.id === id);
+  if (r) r.length = parseFloat(value)||0;
+}
+function renderAutoLengthRows() {
+  const unit = el('unit').value;
+  el('auto-lengths-editor').innerHTML = autoLengthRows.map(r => `
+    <div class="stock-row fade-up" style="grid-template-columns:1fr 60px">
+      <div>
+        <label>LARGO (${unit})</label>
+        <input type="number" value="${r.length||''}" placeholder="ej: 12000"
+          onchange="updateAutoLengthRow(${r.id},this.value)" min="0" step="1" />
+      </div>
+      <div style="display:flex;align-items:flex-end;padding-bottom:1px">
+        <button class="remove-btn" onclick="removeAutoLengthRow(${r.id})">🗑</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+/* ════════════════════════════════════════════════
+   EXCEL IMPORT
+════════════════════════════════════════════════ */
+function handleFile(e) { if (e.target.files[0]) parseFile(e.target.files[0]); }
+function handleDrop(e) {
+  e.preventDefault();
+  el('upload-zone').classList.remove('drag');
+  if (e.dataTransfer.files[0]) parseFile(e.dataTransfer.files[0]);
+}
+function parseFile(file) {
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const wb = XLSX.read(e.target.result, { type:'binary' });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      importFromData(XLSX.utils.sheet_to_json(ws, { defval:0 }));
+    } catch(err) { showError('Error al leer archivo: ' + err.message); }
+  };
+  reader.readAsBinaryString(file);
+}
+function importFromData(data) {
+  const lenKey = findKey(data[0], ['longitud','largo','length','len','size']);
+  const qtyKey = findKey(data[0], ['cantidad','qty','quantity','cant','num','count']);
+  if (!lenKey || !qtyKey) {
+    el('file-preview').innerHTML = `<div class="alert alert-error">⚠ Columnas no detectadas. Encabezados: ${Object.keys(data[0]||{}).join(', ')}</div>`;
+    return;
+  }
+  cutRows = []; rowCounter = 0;
+  data.forEach(row => {
+    const len = parseFloat(row[lenKey]), qty = parseInt(row[qtyKey]);
+    if (len > 0 && qty > 0) cutRows.push({ id:++rowCounter, length:len, qty });
+  });
+  renderCutRows();
+  el('file-preview').innerHTML = `<div class="alert alert-success">✅ ${cutRows.length} tipos de corte importados.</div>`;
+}
+function findKey(obj, cands) {
+  if (!obj) return null;
+  const keys = Object.keys(obj);
+  for (const c of cands) {
+    const k = keys.find(k => k.toLowerCase().includes(c));
+    if (k) return k;
+  }
+  return null;
+}
+
+/* ════════════════════════════════════════════════
+   VALIDATION
+════════════════════════════════════════════════ */
+function getStockConfig() {
+  // Returns array of { length, qty } based on mode
+  if (beamMode === 'fixed') {
+    const l = parseFloat(el('fixedLength').value);
+    const q = parseInt(el('fixedQty').value);
+    if (!l || l <= 0) return null;
+    return [{ length: l, qty: q > 0 ? q : 9999 }];
+  }
+  if (beamMode === 'multi') {
+    const valid = stockRows.filter(r => r.length > 0 && r.qty > 0);
+    return valid.length ? valid.map(r => ({ length:r.length, qty:r.qty, label:r.label })) : null;
+  }
+  if (beamMode === 'auto') {
+    const valid = autoLengthRows.filter(r => r.length > 0);
+    const maxQ  = parseInt(el('autoMaxQty').value) || 9999;
+    return valid.length ? valid.map(r => ({ length:r.length, qty:maxQ })) : null;
+  }
+  return null;
+}
+
+function validate() {
+  const kerf   = parseFloat(el('kerf').value)||0;
+  if (kerf < 0) return 'El kerf no puede ser negativo.';
+  const stock = getStockConfig();
+  if (!stock) return beamMode === 'fixed' ? 'Ingresa el largo de la viga.' :
+               beamMode === 'multi' ? 'Agrega al menos un largo de viga al stock.' :
+               'Agrega al menos un largo para comparar.';
+  const validCuts = cutRows.filter(r => r.length > 0 && r.qty > 0);
+  if (!validCuts.length) return 'Agrega al menos un corte requerido.';
+  const allBeamLengths = stock.map(s => s.length);
+  for (const r of validCuts) {
+    const fits = allBeamLengths.some(l => l >= r.length);
+    if (!fits) return `El corte ${r.length} no cabe en ningún largo de viga disponible (máx: ${Math.max(...allBeamLengths)}).`;
+  }
+  return null;
+}
+
+/* ════════════════════════════════════════════════
+   CORE FFD OPTIMIZER
+   Runs on a specific stock configuration
+════════════════════════════════════════════════ */
+function ffdOptimize(pieces, stockConfig, kerf) {
+  // pieces: [len, len, ...] sorted desc (already)
+  // stockConfig: [{ length, qty }]
+  // Returns { beams: [{id, cuts, remaining, beamLength, efficiency}], used }
+
+  // We use a multi-bin FFD: prefer longer beams first (already sorted by length desc)
+  const sortedStock = stockConfig.slice().sort((a,b) => b.length - a.length);
+  const stockLeft   = sortedStock.map(s => ({ ...s, used:0 }));
+
+  const bins = []; // { cuts, remaining, beamLength }
+
+  for (const piece of pieces) {
+    let placed = false;
+
+    // 1) Try to fit in existing open bins (FFD: first fit)
+    for (const bin of bins) {
+      const kerfCost = bin.cuts.length > 0 ? kerf : 0;
+      if (bin.remaining - kerfCost >= piece) {
+        bin.remaining -= piece + kerfCost;
+        bin.cuts.push(piece);
+        placed = true;
+        break;
+      }
+    }
+
+    // 2) Open a new bin if no existing bin fits
+    if (!placed) {
+      // Pick the smallest beam length that fits the piece
+      let chosenStock = null;
+      for (let i = stockLeft.length - 1; i >= 0; i--) {
+        const s = stockLeft[i];
+        if (s.length >= piece && s.used < s.qty) {
+          chosenStock = s;
+          break; // ← tomar el primero (más pequeño) que cabe y detenerse
+        }
+      }
+      if (!chosenStock) {
+        // No more stock with quota — force open with largest available that physically fits
+        for (const s of stockLeft) {
+          if (s.length >= piece) { chosenStock = s; break; }
+        }
+      }
+      // If still no valid stock found (piece larger than all beam lengths), abort
+      if (!chosenStock || chosenStock.length < piece) {
+        return null; // impossible scenario
+      }
+      chosenStock.used++;
+      bins.push({ cuts:[piece], remaining: chosenStock.length - piece, beamLength: chosenStock.length });
+    }
+  }
+
+  const beams = bins.map((bin, i) => {
+    const usedLength = bin.beamLength - bin.remaining;
+    return {
+      id: i + 1,
+      cuts: bin.cuts,
+      remaining: bin.remaining,
+      usedLength,
+      efficiency: (usedLength / bin.beamLength) * 100,
+      beamLength: bin.beamLength
+    };
+  });
+
+  return beams;
+}
+
+/* ════════════════════════════════════════════════
+   RUN OPTIMIZER
+════════════════════════════════════════════════ */
+function runOptimizer() {
+  showError('');
+  const err = validate();
+  if (err) { showError(err); return; }
+
+  const kerf     = parseFloat(el('kerf').value)||0;
+  const unit     = el('unit').value;
+  const beamType = el('beamType').value || 'Viga';
+  const stock    = getStockConfig();
+
+  const validCuts = cutRows.filter(r => r.length > 0 && r.qty > 0);
+  let pieces = [];
+  validCuts.forEach(r => { for (let i = 0; i < r.qty; i++) pieces.push(r.length); });
+  pieces.sort((a, b) => b - a);
+
+  if (beamMode === 'auto') {
+    // Run optimization for each length INDIVIDUALLY, then for ALL combined
+    const lengths = autoLengthRows.filter(r => r.length > 0).map(r => r.length);
+    const maxQ    = parseInt(el('autoMaxQty').value) || 9999;
+
+    const scenarios = [];
+
+    // Single-length scenarios
+    lengths.forEach(len => {
+      // Check if all pieces physically fit in this beam length
+      const maxPiece = pieces[0]; // pieces are sorted desc
+      if (maxPiece > len) {
+        scenarios.push({
+          label: `Solo ${fmt(len)} ${unit}`,
+          lengths: [len],
+          beams: [],
+          impossible: true,
+          impossibleReason: `Hay cortes mayores a ${fmt(len)} ${unit} (máx: ${fmt(maxPiece)} ${unit})`
+        });
+        return;
+      }
+      const beams = ffdOptimize(pieces, [{ length: len, qty: maxQ }], kerf);
+      if (!beams) {
+        scenarios.push({
+          label: `Solo ${fmt(len)} ${unit}`,
+          lengths: [len],
+          beams: [],
+          impossible: true,
+          impossibleReason: `Algún corte no cabe en vigas de ${fmt(len)} ${unit}`
+        });
+        return;
+      }
+      scenarios.push({ label: `Solo ${fmt(len)} ${unit}`, lengths:[len], beams });
+    });
+
+    // All combined
+    if (lengths.length > 1) {
+      const beams = ffdOptimize(pieces, lengths.map(l => ({ length: l, qty: maxQ })), kerf);
+      if (beams) {
+        scenarios.push({ label: `Mixto (${lengths.map(l=>fmt(l)+unit).join(' + ')})`, lengths, beams, isMixed:true });
+      }
+    }
+
+    // Find best among VALID scenarios only (min waste)
+    const validScenarios = scenarios.filter(s => !s.impossible && s.beams && s.beams.length > 0);
+    if (!validScenarios.length) {
+      showError('No se pudo optimizar: ningún largo de viga puede contener todos los cortes requeridos.');
+      return;
+    }
+
+    let bestIdx = scenarios.indexOf(validScenarios[0]);
+    scenarios.forEach((s, i) => {
+      if (s.impossible || !s.beams || !s.beams.length) return;
+      const w  = s.beams.reduce((sum, b) => sum + b.remaining, 0);
+      const bw = scenarios[bestIdx].beams.reduce((sum, b) => sum + b.remaining, 0);
+      if (w < bw) bestIdx = i;
+    });
+    scenarios[bestIdx].isBest = true;
+
+    lastResult = {
+      beams: scenarios[bestIdx].beams,
+      scenarios,
+      bestIdx,
+      validCuts, kerf, unit, beamType,
+      mode: 'auto'
+    };
+  } else {
+    const beams = ffdOptimize(pieces, stock, kerf);
+    if (!beams) { showError('Algún corte no cabe en ninguna viga disponible. Revisa los largos de viga.'); return; }
+    lastResult = { beams, validCuts, kerf, unit, beamType, stock, mode: beamMode };
+  }
+
+  renderResults(lastResult);
+}
+
+/* ════════════════════════════════════════════════
+   RENDER RESULTS
+════════════════════════════════════════════════ */
+function renderResults(res) {
+  el('results-section').classList.add('visible');
+  el('exportBtn').style.display = '';
+  el('printBtn').style.display  = '';
+
+  const { beams, validCuts, unit } = res;
+
+  // ── Comparativa (auto mode) ──
+  if (res.mode === 'auto' && res.scenarios) {
+    el('comparison-section').style.display = '';
+    const grid = el('comparison-grid');
+    grid.innerHTML = res.scenarios.map((s, i) => {
+      // Impossible scenario (cuts don't fit)
+      if (s.impossible) {
+        return `
+          <div class="comparison-card" style="opacity:0.6">
+            <div class="comparison-card-title">${s.label}</div>
+            <div class="alert alert-error" style="margin:0;font-size:12px">
+              ⚠ Imposible<br><span style="font-size:11px;opacity:0.8">${s.impossibleReason}</span>
+            </div>
+          </div>
+        `;
+      }
+      const totalBeamsS  = s.beams.length;
+      const totalWasteS  = s.beams.reduce((sum, b) => sum + b.remaining, 0);
+      const avgEffS      = s.beams.reduce((sum, b) => sum + b.efficiency, 0) / totalBeamsS;
+      const countByLen   = {};
+      s.beams.forEach(b => { countByLen[b.beamLength] = (countByLen[b.beamLength]||0)+1; });
+      return `
+        <div class="comparison-card ${s.isBest ? 'best' : ''}">
+          <div class="comparison-card-title">${s.label}</div>
+          <div class="comparison-metric"><span class="label">Vigas usadas</span><span class="value">${totalBeamsS}</span></div>
+          ${Object.entries(countByLen).map(([l,c])=>`
+            <div class="comparison-metric"><span class="label">&nbsp;↳ ${fmt(parseFloat(l))} ${unit}</span><span class="value">${c} viga${c>1?'s':''}</span></div>
+          `).join('')}
+          <div class="comparison-metric"><span class="label">Eficiencia</span><span class="value" style="color:var(--${effClass(avgEffS)})">${avgEffS.toFixed(1)}%</span></div>
+          <div class="comparison-metric"><span class="label">Desperdicio</span><span class="value">${fmt(totalWasteS)} ${unit}</span></div>
+          ${s.isBest ? `<div style="margin-top:10px;font-family:var(--mono);font-size:11px;color:var(--green)">✓ Menor desperdicio</div>` : `<button class="btn btn-secondary btn-sm" style="margin-top:10px;width:100%" onclick="switchToScenario(${i})">Ver este escenario</button>`}
+        </div>
+      `;
+    }).join('');
+  } else {
+    el('comparison-section').style.display = 'none';
+  }
+
+  // ── Stats ──
+  const totalBeams   = beams.length;
+  const totalWaste   = beams.reduce((s, b) => s + b.remaining, 0);
+  const totalMat     = beams.reduce((s, b) => s + b.beamLength, 0);
+  const avgEff       = beams.reduce((s, b) => s + b.efficiency, 0) / totalBeams;
+  const totalCuts    = validCuts.reduce((s, r) => s + r.qty, 0);
+  const uniqueLens   = [...new Set(beams.map(b => b.beamLength))];
+  const countByLen   = {};
+  beams.forEach(b => { countByLen[b.beamLength] = (countByLen[b.beamLength]||0)+1; });
+  const minCut       = parseFloat(el('minCut').value) || 0;
+  const weightPerM   = parseFloat(el('weightPerM').value) || 0;
+  const pricePerM    = parseFloat(el('pricePerM').value) || 0;
+
+  // Unit to meters conversion
+  const toM = unit === 'm' ? 1 : unit === 'cm' ? 0.01 : 0.001;
+
+  // Purchase summary
+  const purItems = Object.entries(countByLen).sort((a,b)=>parseFloat(a[0])-parseFloat(b[0]));
+  const totalMeters = totalMat * toM;
+  el('purchase-summary').innerHTML = `
+    <div class="purchase-box">
+      <div>
+        <div class="pur-label">🛒 Material a Comprar</div>
+        <div class="purchase-items">
+          ${purItems.map(([len, cnt], i) => `
+            ${i > 0 ? '<span class="pur-sep">+</span>' : ''}
+            <div class="pur-item">
+              <div class="pur-qty">${cnt}</div>
+              <div class="pur-len">viga${cnt>1?'s':''} × ${fmt(parseFloat(len))} ${unit}</div>
+              <div class="pur-meters">${fmt(cnt * parseFloat(len) * toM)} m lineales</div>
+            </div>
+          `).join('')}
+          <span class="pur-sep">=</span>
+          <div class="pur-total">
+            <div class="pur-qty">${totalBeams}</div>
+            <div class="pur-len">vigas en total</div>
+            <div class="pur-meters">${fmt(totalMeters)} m lineales</div>
+          </div>
+        </div>
+      </div>
+    </div>`;
+
+  el('stat-beams').textContent     = totalBeams;
+  el('stat-beams-sub').textContent = purItems.map(([l,c])=>`${c}×${fmt(parseFloat(l))}${unit}`).join(' + ');
+  el('stat-lengths').textContent   = uniqueLens.length;
+  el('stat-lengths-sub').textContent = uniqueLens.map(l=>fmt(l)+' '+unit).join(', ');
+  el('stat-efficiency').textContent = avgEff.toFixed(1) + '%';
+  el('stat-eff-bar').style.width    = avgEff.toFixed(1) + '%';
+  el('stat-eff-bar').className      = 'progress-fill ' + effClass(avgEff);
+  el('stat-waste').textContent      = fmt(totalWaste) + ' ' + unit;
+  el('stat-waste-sub').textContent  = ((totalWaste / totalMat)*100).toFixed(1) + '% del total';
+  el('stat-cuts').textContent       = totalCuts;
+  el('stat-cuts-sub').textContent   = validCuts.length + ' tipos distintos';
+
+  // ── Peso y costo ──
+  if (weightPerM > 0 || pricePerM > 0) {
+    const totalKg   = weightPerM > 0 ? totalMeters * weightPerM : null;
+    const totalCost = pricePerM  > 0 ? totalMeters * pricePerM  : null;
+    const wasteKg   = weightPerM > 0 ? totalWaste * toM * weightPerM : null;
+    const wasteCost = pricePerM  > 0 ? totalWaste * toM * pricePerM  : null;
+    el('weight-cost-row').style.display = '';
+    el('weight-cost-row').innerHTML = `<div class="wc-row">
+      ${totalKg !== null ? `
+      <div class="stat-card">
+        <div class="stat-label">Peso Total</div>
+        <div class="stat-value" style="font-size:22px">${fmt(totalKg)} kg</div>
+        <div class="stat-sub">${weightPerM} kg/m · ${fmt(totalMeters)} m</div>
+      </div>
+      <div class="stat-card red">
+        <div class="stat-label">Peso Desperdiciado</div>
+        <div class="stat-value" style="font-size:22px">${fmt(wasteKg)} kg</div>
+        <div class="stat-sub">${((wasteKg/totalKg)*100).toFixed(1)}% del total</div>
+      </div>` : ''}
+      ${totalCost !== null ? `
+      <div class="stat-card green">
+        <div class="stat-label">Costo Total Material</div>
+        <div class="stat-value" style="font-size:22px">$${fmt(totalCost)}</div>
+        <div class="stat-sub">$${fmt(pricePerM)}/m · ${fmt(totalMeters)} m</div>
+      </div>
+      <div class="stat-card yellow">
+        <div class="stat-label">Costo Desperdicio</div>
+        <div class="stat-value" style="font-size:22px">$${fmt(wasteCost)}</div>
+        <div class="stat-sub">${((wasteCost/totalCost)*100).toFixed(1)}% del costo total</div>
+      </div>` : ''}
+    </div>`;
+  } else {
+    el('weight-cost-row').style.display = 'none';
+  }
+
+  // ── Length breakdown (multi/auto) ──
+  if (uniqueLens.length > 1) {
+    el('length-breakdown-section').style.display = '';
+    el('length-breakdown').innerHTML = uniqueLens.map((len, li) => {
+      const beamsOfLen = beams.filter(b => b.beamLength === len);
+      const wOfLen     = beamsOfLen.reduce((s,b)=>s+b.remaining,0);
+      const effOfLen   = beamsOfLen.reduce((s,b)=>s+b.efficiency,0)/beamsOfLen.length;
+      return `
+        <div class="stat-card" style="border-left:3px solid ${BEAM_LEN_COLORS[li%BEAM_LEN_COLORS.length]}">
+          <div class="stat-label" style="color:${BEAM_LEN_COLORS[li%BEAM_LEN_COLORS.length]}">VIGA ${fmt(len)} ${unit}</div>
+          <div class="stat-value">${beamsOfLen.length}</div>
+          <div class="stat-sub">vigas · efic: ${effOfLen.toFixed(1)}%</div>
+          <div class="stat-sub">desperdicio: ${fmt(wOfLen)} ${unit}</div>
+        </div>
+      `;
+    }).join('');
+  } else {
+    el('length-breakdown-section').style.display = 'none';
+  }
+
+  // ── Color maps ──
+  const allCutLengths  = [...new Set(beams.flatMap(b => b.cuts))].sort((a,b) => b-a);
+  const allBeamLengths = uniqueLens;
+
+  // ── Group patterns ──
+  const patternMap = new Map();
+  beams.forEach(b => {
+    const key = b.beamLength + '|' + b.cuts.slice().sort((a,c) => c-a).join(',');
+    if (!patternMap.has(key)) patternMap.set(key, { cuts:b.cuts, beamLength:b.beamLength, count:0, beamIds:[] });
+    const p = patternMap.get(key);
+    p.count++;
+    p.beamIds.push(b.id);
+  });
+  const patterns = Array.from(patternMap.values());
+
+  // ── Patterns render ──
+  el('patterns-container').innerHTML = patterns.map((p, pi) => {
+    const used   = p.cuts.reduce((s,c,i) => s+c+(i>0?res.kerf:0), 0);
+    const waste  = p.beamLength - used;
+    const effPct = (used / p.beamLength * 100).toFixed(1);
+    const bcolor = colorForBeamLen(p.beamLength, allBeamLengths);
+    return `
+      <div class="beam-container fade-up" style="animation-delay:${pi*.05}s;border-left:3px solid ${bcolor}">
+        <div class="beam-header">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <span class="beam-title">Patrón #${pi+1}</span>
+            <span class="repeat-badge">×${p.count} viga${p.count>1?'s':''}</span>
+            <span class="badge badge-blue">${fmt(p.beamLength)} ${res.unit}</span>
+          </div>
+          <div class="beam-meta">
+            Vigas: ${p.beamIds.join(', ')} &nbsp;|&nbsp;
+            Efic: <b style="color:var(--${effClass(parseFloat(effPct))})">${effPct}%</b>
+          </div>
+        </div>
+        ${renderBeamSVG(p.cuts, p.beamLength, res.kerf, allCutLengths)}
+        <div class="beam-legend">
+          ${[...new Set(p.cuts)].map(len => `
+            <div class="legend-item">
+              <div class="legend-dot" style="background:${colorForLength(len,allCutLengths)}"></div>
+              ${fmt(len)} ${res.unit} ×${p.cuts.filter(c=>c===len).length}
+            </div>
+          `).join('')}
+          <div class="legend-item">
+            <div class="legend-dot" style="background:var(--bg3);border:1px solid var(--border)"></div>
+            Sobrante: ${fmt(Math.max(0,waste))} ${res.unit}
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  // ── Beam detail (with minCut indicator) ──
+  el('detail-count').textContent = totalBeams + ' vigas';
+  el('beams-detail').innerHTML = beams.map((b, bi) => {
+    const bcolor   = colorForBeamLen(b.beamLength, allBeamLengths);
+    const isReuse  = minCut > 0 && b.remaining >= minCut;
+    const remLabel = b.remaining > 0
+      ? (isReuse
+          ? `<b style="color:var(--green)">♻ ${fmt(b.remaining)} ${res.unit} (reutilizable)</b>`
+          : `<b style="color:var(--yellow)">${fmt(b.remaining)} ${res.unit} (desperdicio)</b>`)
+      : `<b style="color:var(--text3)">sin sobrante</b>`;
+    return `
+      <div class="beam-container fade-up" style="animation-delay:${bi*.03}s;border-left:3px solid ${bcolor}">
+        <div class="beam-header">
+          <span class="beam-title">Viga ${b.id}</span>
+          <span class="badge badge-blue">${fmt(b.beamLength)} ${res.unit}</span>
+          <span class="beam-meta">
+            Cortes:${b.cuts.length} &nbsp;|&nbsp;
+            Usado:${fmt(b.usedLength)} ${res.unit} &nbsp;|&nbsp;
+            Sobrante: ${remLabel} &nbsp;|&nbsp;
+            Efic:<b style="color:var(--${effClass(b.efficiency)})">${b.efficiency.toFixed(1)}%</b>
+          </span>
+        </div>
+        ${renderBeamSVG(b.cuts, b.beamLength, res.kerf, allCutLengths)}
+      </div>
+    `;
+  }).join('');
+
+  // ── Summary table ──
+  el('summary-table-body').innerHTML = validCuts.map(cut => {
+    const found = beams.reduce((s, b) => s + b.cuts.filter(c => c === cut.length).length, 0);
+    const ok    = found >= cut.qty;
+    return `<tr>
+      <td>${fmt(cut.length)} ${res.unit}</td>
+      <td>${cut.qty}</td>
+      <td>${found}</td>
+      <td><span class="badge ${ok?'badge-green':'badge-red'}">${ok?'✓ OK':'⚠ Falta '+(cut.qty-found)}</span></td>
+    </tr>`;
+  }).join('');
+
+  // ── Sobrantes reutilizables ──
+  const reusable = beams.filter(b => minCut > 0 ? b.remaining >= minCut : b.remaining > 0);
+  if (reusable.length > 0) {
+    el('offcuts-section').style.display = '';
+    const totalReuse = reusable.reduce((s,b)=>s+b.remaining,0);
+    const reusableKg = weightPerM > 0 ? fmt(totalReuse * toM * weightPerM) + ' kg' : '';
+    const reusableCost = pricePerM > 0 ? ' · $'+fmt(totalReuse * toM * pricePerM) : '';
+    el('offcuts-container').innerHTML = `
+      <div style="margin-bottom:14px;display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+        <span style="font-family:var(--mono);font-size:12px;color:var(--text3)">
+          ${reusable.length} retazo${reusable.length>1?'s':''} aprovechables &nbsp;·&nbsp;
+          <b style="color:var(--green)">${fmt(totalReuse)} ${unit} total</b>
+          ${reusableKg ? ' · '+reusableKg : ''}${reusableCost}
+        </span>
+        ${minCut > 0 ? `<span style="font-family:var(--mono);font-size:11px;color:var(--text3)">Mínimo útil: ${fmt(minCut)} ${unit}</span>` : ''}
+      </div>
+      <div class="offcut-grid">
+        ${reusable.map(b => `
+          <div class="offcut-card">
+            <div class="offcut-label">Viga #${b.id} — retazo</div>
+            <div class="offcut-value">${fmt(b.remaining)} ${unit}</div>
+            <div class="offcut-beam">de viga ${fmt(b.beamLength)} ${unit}</div>
+            ${weightPerM > 0 ? `<div class="offcut-beam">${fmt(b.remaining*toM*weightPerM)} kg</div>` : ''}
+            ${pricePerM  > 0 ? `<div class="offcut-beam">$${fmt(b.remaining*toM*pricePerM)}</div>` : ''}
+          </div>`).join('')}
+      </div>`;
+  } else {
+    el('offcuts-section').style.display = 'none';
+  }
+
+  setTimeout(() => el('results-section').scrollIntoView({ behavior:'smooth', block:'start' }), 100);
+}
+
+function switchToScenario(idx) {
+  lastResult.beams    = lastResult.scenarios[idx].beams;
+  lastResult.scenarios.forEach((s,i) => { s.isBest = (i === idx); });
+  renderResults(lastResult);
+}
+
+/* ════════════════════════════════════════════════
+   EDIT MODE
+════════════════════════════════════════════════ */
+let editMode      = false;
+let editBeams     = [];   // working copy: [{id, beamLength, cuts:[]}]
+let editBeamSeq   = 0;
+let dragSrc       = null; // { beamId, cutIdx }
+
+function toggleEditMode() {
+  if (editMode) { cancelEdit(); return; }
+  editMode = true;
+
+  // Deep copy beams into editable state
+  editBeams   = lastResult.beams.map(b => ({ id: b.id, beamLength: b.beamLength, cuts: [...b.cuts] }));
+  editBeamSeq = Math.max(...editBeams.map(b => b.id));
+
+  // Populate length selector
+  const lens  = [...new Set(lastResult.beams.map(b => b.beamLength))].sort((a,b)=>a-b);
+  const sel   = el('newBeamLenSelect');
+  sel.innerHTML = lens.map(l => `<option value="${l}">${fmt(l)} ${lastResult.unit}</option>`).join('');
+
+  el('edit-toolbar').style.display = '';
+  el('editModeBtn').textContent    = '✕ Salir edición';
+  el('editModeBtn').style.borderColor = 'var(--accent)';
+  el('editModeBtn').style.color       = 'var(--accent)';
+
+  renderEditBeams();
+}
+
+function cancelEdit() {
+  editMode = false;
+  el('edit-toolbar').style.display = 'none';
+  el('editModeBtn').textContent    = '✏ Editar distribución';
+  el('editModeBtn').style.borderColor = '';
+  el('editModeBtn').style.color       = '';
+  // Restore original view
+  renderResults(lastResult);
+}
+
+function saveEdit() {
+  // Validate: no beam overflowed
+  const kerf = lastResult.kerf;
+  for (const b of editBeams) {
+    const used = calcUsed(b.cuts, kerf);
+    if (used > b.beamLength + 0.001) {
+      el('edit-warnings').innerHTML = `<div class="alert alert-error" style="margin:0;padding:8px 12px">⚠ La viga #${b.id} está sobrecargada (${fmt(used)} > ${fmt(b.beamLength)} ${lastResult.unit}). Mueve cortes antes de confirmar.</div>`;
+      return;
+    }
+  }
+  // Remove empty beams, rebuild lastResult.beams
+  lastResult.beams = editBeams
+    .filter(b => b.cuts.length > 0)
+    .map((b, i) => {
+      const used = calcUsed(b.cuts, kerf);
+      const rem  = b.beamLength - used;
+      return { id: i+1, cuts: b.cuts, beamLength: b.beamLength, usedLength: used, remaining: rem, efficiency: (used/b.beamLength)*100 };
+    });
+  editMode = false;
+  el('edit-toolbar').style.display = 'none';
+  el('editModeBtn').textContent    = '✏ Editar distribución';
+  el('editModeBtn').style.borderColor = '';
+  el('editModeBtn').style.color       = '';
+  renderResults(lastResult);
+}
+
+function addEditBeam() {
+  const len = parseFloat(el('newBeamLenSelect').value);
+  if (!len) return;
+  editBeamSeq++;
+  editBeams.push({ id: editBeamSeq, beamLength: len, cuts: [] });
+  renderEditBeams();
+}
+
+function deleteEditBeam(beamId) {
+  const b = editBeams.find(b => b.id === beamId);
+  if (!b) return;
+  if (b.cuts.length > 0) {
+    el('edit-warnings').innerHTML = `<div class="alert alert-warn" style="margin:0;padding:8px 12px">⚠ Mueve todos los cortes de la viga #${beamId} antes de eliminarla.</div>`;
+    setTimeout(() => { if(el('edit-warnings')) el('edit-warnings').innerHTML=''; }, 3000);
+    return;
+  }
+  editBeams = editBeams.filter(b => b.id !== beamId);
+  renderEditBeams();
+}
+
+function calcUsed(cuts, kerf) {
+  return cuts.reduce((s, c, i) => s + c + (i > 0 ? kerf : 0), 0);
+}
+
+function renderEditBeams() {
+  const kerf = lastResult.kerf;
+  const unit = lastResult.unit;
+
+  // Recalc stats
+  const validBeams = editBeams.filter(b => b.cuts.length > 0);
+  const totalW  = editBeams.reduce((s,b) => s + (b.beamLength - calcUsed(b.cuts,kerf)), 0);
+  const avgE    = validBeams.length ? validBeams.reduce((s,b) => s + calcUsed(b.cuts,kerf)/b.beamLength*100, 0) / validBeams.length : 0;
+
+  // Update stats bar live
+  el('stat-beams').textContent      = editBeams.length;
+  el('stat-efficiency').textContent = avgE.toFixed(1) + '%';
+  el('stat-eff-bar').style.width    = avgE.toFixed(1) + '%';
+  el('stat-eff-bar').className      = 'progress-fill ' + effClass(avgE);
+  el('stat-waste').textContent      = fmt(totalW) + ' ' + unit;
+  el('detail-count').textContent    = editBeams.length + ' vigas';
+
+  // Warn on overflows
+  const warnings = [];
+  editBeams.forEach(b => {
+    const used = calcUsed(b.cuts, kerf);
+    if (used > b.beamLength + 0.001) warnings.push(`Viga #${b.id}: excede en ${fmt(used-b.beamLength)} ${unit}`);
+  });
+  el('edit-warnings').innerHTML = warnings.length
+    ? `<div class="alert alert-error" style="margin:0;padding:8px 12px">⚠ ${warnings.join(' · ')}</div>` : '';
+
+  // Render editable beams
+  el('beams-detail').innerHTML = editBeams.map(b => {
+    const used   = calcUsed(b.cuts, kerf);
+    const rem    = b.beamLength - used;
+    const pct    = Math.min(100, (used/b.beamLength)*100);
+    const over   = used > b.beamLength + 0.001;
+    const fillC  = over ? '#f85149' : pct >= 90 ? '#3fb950' : pct >= 70 ? '#d29922' : '#58a6ff';
+    return `
+      <div class="edit-beam-block ${over?'overflow':''}" id="ebeam-${b.id}"
+           ondragover="onDragOver(event,${b.id})"
+           ondragleave="onDragLeave(event,${b.id})"
+           ondrop="onDrop(event,${b.id})">
+        <div class="edit-beam-header">
+          <span class="edit-beam-title">Viga #${b.id}</span>
+          <span class="badge badge-blue">${fmt(b.beamLength)} ${unit}</span>
+          <div class="edit-beam-stats">
+            <span>Usado: <b style="color:var(--text)">${fmt(used)}</b></span>
+            <span>Sobrante: <b style="color:${over?'var(--red)':'var(--yellow)'}">${fmt(Math.abs(rem))}</b></span>
+            <span>Efic: <b style="color:${over?'var(--red)':('var(--'+effClass(pct)+')')}">${over?'⚠ EXCEDE':pct.toFixed(1)+'%'}</b></span>
+            <button class="edit-beam-del" onclick="deleteEditBeam(${b.id})" title="Eliminar viga (debe estar vacía)">🗑</button>
+          </div>
+        </div>
+        <div class="edit-beam-bar">
+          <div class="edit-beam-fill" style="width:${pct}%;background:${fillC}"></div>
+        </div>
+        <div class="edit-cuts-zone" id="zone-${b.id}">
+          ${b.cuts.length === 0
+            ? `<span class="edit-drop-empty">↓ Arrastra cortes aquí</span>`
+            : b.cuts.map((cut, ci) => `
+              <div class="edit-cut-pill"
+                   draggable="true"
+                   ondragstart="onDragStart(event,${b.id},${ci})"
+                   ondragend="onDragEnd(event)"
+                   style="border-color:${CUT_COLORS[[...new Set(editBeams.flatMap(x=>x.cuts))].sort((a,c)=>c-a).indexOf(cut)%CUT_COLORS.length]}">
+                <span>${fmt(cut)} ${unit}</span>
+              </div>`).join('')
+          }
+        </div>
+      </div>`;
+  }).join('');
+}
+
+/* ── Drag & Drop handlers ── */
+function onDragStart(event, beamId, cutIdx) {
+  dragSrc = { beamId, cutIdx };
+  event.dataTransfer.effectAllowed = 'move';
+  setTimeout(() => {
+    const pill = event.target;
+    if (pill) pill.classList.add('dragging');
+  }, 0);
+}
+
+function onDragEnd(event) {
+  document.querySelectorAll('.edit-cut-pill').forEach(p => p.classList.remove('dragging'));
+  document.querySelectorAll('.edit-beam-block').forEach(b => b.classList.remove('drag-over'));
+  dragSrc = null;
+}
+
+function onDragOver(event, beamId) {
+  event.preventDefault();
+  event.dataTransfer.dropEffect = 'move';
+  if (dragSrc && dragSrc.beamId !== beamId) {
+    el('ebeam-' + beamId).classList.add('drag-over');
+  }
+}
+
+function onDragLeave(event, beamId) {
+  const related = event.relatedTarget;
+  const block   = el('ebeam-' + beamId);
+  if (!block.contains(related)) block.classList.remove('drag-over');
+}
+
+function onDrop(event, targetBeamId) {
+  event.preventDefault();
+  el('ebeam-' + targetBeamId).classList.remove('drag-over');
+  if (!dragSrc || dragSrc.beamId === targetBeamId) return;
+
+  const srcBeam  = editBeams.find(b => b.id === dragSrc.beamId);
+  const tgtBeam  = editBeams.find(b => b.id === targetBeamId);
+  if (!srcBeam || !tgtBeam) return;
+
+  const [cut] = srcBeam.cuts.splice(dragSrc.cutIdx, 1);
+  tgtBeam.cuts.push(cut);
+  dragSrc = null;
+  renderEditBeams();
+}
+
+
+
+/* ════════════════════════════════════════════════
+   SVG BEAM
+════════════════════════════════════════════════ */
+function renderBeamSVG(cuts, beamLength, kerf, allLengths) {
+  const W=800, H=44, PX=4, PY=4;
+  const innerW=W-PX*2, innerH=H-PY*2;
+  const scale=innerW/beamLength;
+  let parts=[], x=PX;
+
+  parts.push(`<rect x="${PX}" y="${PY}" width="${innerW}" height="${innerH}" rx="4" fill="#1c2128" stroke="#30363d" stroke-width="1"/>`);
+
+  cuts.forEach((len,i) => {
+    const kerfW = i>0 ? kerf*scale : 0;
+    if (i>0 && kerf>0) {
+      parts.push(`<rect x="${x}" y="${PY}" width="${Math.max(kerfW,1)}" height="${innerH}" fill="#0d1117"/>`);
+      x += kerfW;
+    }
+    const w = len*scale;
+    const color = colorForLength(len, allLengths);
+    parts.push(`<rect x="${x}" y="${PY}" width="${w}" height="${innerH}" rx="2" fill="${color}" fill-opacity="0.85"/>`);
+    if (w > 28) {
+      const lx=x+w/2, ly=PY+innerH/2+1;
+      const label = w>50 ? String(len) : (len>=1000?(len/1000).toFixed(1)+'k':String(len));
+      parts.push(`<text x="${lx}" y="${ly}" text-anchor="middle" dominant-baseline="middle" fill="#0d1117" font-family="Space Mono,monospace" font-size="${w>50?10:9}" font-weight="700" fill-opacity="0.9">${label}</text>`);
+    }
+    x += w;
+  });
+
+  const wasteW = W-PX-x;
+  if (wasteW>1) {
+    parts.push(`<rect x="${x}" y="${PY}" width="${wasteW}" height="${innerH}" rx="2" fill="#30363d" fill-opacity="0.5" stroke="#30363d" stroke-width="0.5" stroke-dasharray="4 2"/>`);
+    if (wasteW>30) {
+      const rem = beamLength - cuts.reduce((s,c,i)=>s+c+(i>0?kerf:0),0);
+      parts.push(`<text x="${x+wasteW/2}" y="${PY+innerH/2+1}" text-anchor="middle" dominant-baseline="middle" fill="#6e7681" font-family="Space Mono,monospace" font-size="9">${fmt(rem)}</text>`);
+    }
+  }
+
+  return `<div class="beam-svg-wrap"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">${parts.join('')}</svg></div>`;
+}
+
+/* ════════════════════════════════════════════════
+   PRINT REPORT (single mode)
+════════════════════════════════════════════════ */
+function printReport() {
+  if (!lastResult) return;
+  const { beams, validCuts, unit, beamType, kerf } = lastResult;
+
+  const totalWaste = beams.reduce((s,b) => s+b.remaining, 0);
+  const totalUsed  = beams.reduce((s,b) => s+b.usedLength, 0);
+  const totalMat   = beams.reduce((s,b) => s+b.beamLength, 0);
+  const avgEff     = beams.reduce((s,b) => s+b.efficiency, 0) / beams.length;
+  const totalCuts  = validCuts.reduce((s,r) => s+r.qty, 0);
+  const now        = new Date().toLocaleDateString('es-CL', { day:'2-digit', month:'2-digit', year:'numeric' });
+
+  // Pattern grouping
+  const patternMap = new Map();
+  beams.forEach(b => {
+    const key = b.beamLength + '|' + b.cuts.slice().sort((a,c) => c-a).join(',');
+    if (!patternMap.has(key)) patternMap.set(key, { cuts:b.cuts, beamLength:b.beamLength, count:0, ids:[] });
+    patternMap.get(key).count++;
+    patternMap.get(key).ids.push(b.id);
+  });
+  const patterns = Array.from(patternMap.values());
+
+  // SVG bar for a beam (simple, print-friendly)
+  function beamBar(beam) {
+    const W = 600, H = 32;
+    const total = beam.beamLength;
+    const colors = ['#2563eb','#16a34a','#d97706','#dc2626','#7c3aed','#0891b2','#be185d','#15803d','#b45309','#1d4ed8'];
+    let x = 0;
+    const rects = beam.cuts.map((cut, i) => {
+      const kerfW = i > 0 ? Math.round(kerf/total*W) : 0;
+      const kx = x + kerfW;
+      const cw = Math.max(2, Math.round(cut/total*W) - kerfW);
+      const r  = `<rect x="${kx}" y="0" width="${cw}" height="${H}" fill="${colors[i%colors.length]}" rx="2"/>
+                  <text x="${kx+cw/2}" y="${H/2}" text-anchor="middle" dominant-baseline="middle" fill="white" font-size="10" font-family="monospace" font-weight="bold">${cut}</text>`;
+      x = kx + cw;
+      return r;
+    }).join('');
+    const wasteW = W - x;
+    const wasteR = wasteW > 2 ? `<rect x="${x}" y="0" width="${wasteW}" height="${H}" fill="#e5e7eb" rx="2"/>
+      ${wasteW > 30 ? `<text x="${x+wasteW/2}" y="${H/2}" text-anchor="middle" dominant-baseline="middle" fill="#9ca3af" font-size="10" font-family="monospace">${fmt(beam.remaining)}</text>` : ''}` : '';
+    return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:32px;display:block">${rects}${wasteR}</svg>`;
+  }
+
+  const html = `<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<title>CutOptima — Informe de Corte</title>
+<style>
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:'Segoe UI',Arial,sans-serif; font-size:12px; color:#111; background:#fff; padding:24px 32px; }
+  @page { size: A4; margin: 15mm 12mm; }
+  @media print { body { padding:0; } .no-print { display:none; } }
+
+  /* HEADER */
+  .rpt-header { display:flex; justify-content:space-between; align-items:flex-start; border-bottom:3px solid #1d4ed8; padding-bottom:14px; margin-bottom:18px; }
+  .rpt-logo { font-size:22px; font-weight:900; color:#1d4ed8; letter-spacing:-0.5px; }
+  .rpt-logo span { color:#111; }
+  .rpt-sub { font-size:11px; color:#6b7280; margin-top:2px; }
+  .rpt-meta { text-align:right; font-size:11px; color:#6b7280; line-height:1.7; }
+  .rpt-meta strong { color:#111; }
+
+  /* SUMMARY GRID */
+  .summary-grid { display:grid; grid-template-columns:repeat(5,1fr); gap:10px; margin-bottom:18px; }
+  .sum-card { border:1px solid #e5e7eb; border-radius:6px; padding:10px 12px; background:#f9fafb; }
+  .sum-card.accent { background:#eff6ff; border-color:#bfdbfe; }
+  .sum-label { font-size:10px; color:#6b7280; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:4px; }
+  .sum-value { font-size:20px; font-weight:800; color:#111; line-height:1; }
+  .sum-detail { font-size:10px; color:#9ca3af; margin-top:3px; }
+
+  /* SECTION TITLE */
+  .sec-title { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:1px; color:#6b7280; border-bottom:1px solid #e5e7eb; padding-bottom:6px; margin-bottom:12px; margin-top:20px; }
+
+  /* CUTS TABLE */
+  table { width:100%; border-collapse:collapse; font-size:11px; margin-bottom:16px; }
+  thead th { background:#1d4ed8; color:#fff; padding:7px 10px; text-align:left; font-size:10px; text-transform:uppercase; letter-spacing:0.5px; }
+  tbody tr:nth-child(even) { background:#f9fafb; }
+  tbody td { padding:6px 10px; border-bottom:1px solid #f3f4f6; }
+  .td-right { text-align:right; }
+  .badge-ok { background:#dcfce7; color:#166534; padding:1px 7px; border-radius:10px; font-size:10px; font-weight:700; }
+  .badge-warn { background:#fef9c3; color:#854d0e; padding:1px 7px; border-radius:10px; font-size:10px; font-weight:700; }
+
+  /* PATTERNS */
+  .pattern-block { border:1px solid #e5e7eb; border-radius:6px; padding:12px; margin-bottom:10px; break-inside:avoid; }
+  .pattern-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+  .pattern-title { font-weight:700; font-size:12px; }
+  .pattern-rep { background:#eff6ff; color:#1d4ed8; padding:2px 10px; border-radius:10px; font-size:11px; font-weight:700; }
+  .pattern-bar { margin-bottom:8px; }
+  .pattern-meta { font-size:10px; color:#6b7280; display:flex; gap:16px; flex-wrap:wrap; }
+  .pattern-meta span strong { color:#111; }
+  .cuts-list { display:flex; flex-wrap:wrap; gap:4px; margin-top:6px; }
+  .cut-pill { background:#eff6ff; border:1px solid #bfdbfe; border-radius:4px; padding:2px 8px; font-size:10px; font-weight:700; color:#1d4ed8; font-family:monospace; }
+  .waste-pill { background:#f3f4f6; border:1px solid #e5e7eb; border-radius:4px; padding:2px 8px; font-size:10px; color:#9ca3af; font-family:monospace; }
+
+  /* BEAM DETAIL */
+  .beam-row { border:1px solid #e5e7eb; border-radius:6px; padding:10px 12px; margin-bottom:8px; break-inside:avoid; }
+  .beam-row-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; font-size:11px; }
+  .beam-id { font-weight:800; color:#1d4ed8; }
+  .beam-eff { font-weight:700; }
+  .eff-green { color:#16a34a; }
+  .eff-yellow { color:#d97706; }
+  .eff-red { color:#dc2626; }
+
+  /* FOOTER */
+  .rpt-footer { margin-top:24px; padding-top:10px; border-top:1px solid #e5e7eb; display:flex; justify-content:space-between; font-size:10px; color:#9ca3af; }
+  .print-btn { position:fixed; bottom:24px; right:24px; background:#1d4ed8; color:#fff; border:none; border-radius:8px; padding:12px 22px; font-size:14px; font-weight:700; cursor:pointer; box-shadow:0 4px 16px rgba(29,78,216,.4); }
+  .print-btn:hover { background:#2563eb; }
+</style>
+</head>
+<body>
+
+<button class="print-btn no-print" onclick="window.print()">🖨 Imprimir / Guardar PDF</button>
+
+<!-- ENCABEZADO -->
+<div class="rpt-header">
+  <div>
+    <div class="rpt-logo">Cut<span>Optima</span></div>
+    <div class="rpt-sub">Informe de Optimización de Corte</div>
+  </div>
+  <div class="rpt-meta">
+    <div><strong>Perfil / Tipo:</strong> ${beamType || 'Sin especificar'}</div>
+    <div><strong>Unidad:</strong> ${unit}</div>
+    <div><strong>Kerf (sierra):</strong> ${kerf} ${unit}</div>
+    <div><strong>Fecha:</strong> ${now}</div>
+  </div>
+</div>
+
+<!-- RESUMEN -->
+<div class="summary-grid">
+  <div class="sum-card accent">
+    <div class="sum-label">Vigas usadas</div>
+    <div class="sum-value">${beams.length}</div>
+    <div class="sum-detail">${[...new Set(beams.map(b=>b.beamLength))].map(l=>fmt(l)+' '+unit).join(', ')}</div>
+  </div>
+  <div class="sum-card">
+    <div class="sum-label">Eficiencia prom.</div>
+    <div class="sum-value">${avgEff.toFixed(1)}%</div>
+    <div class="sum-detail">material aprovechado</div>
+  </div>
+  <div class="sum-card">
+    <div class="sum-label">Material total</div>
+    <div class="sum-value">${fmt(totalMat)}</div>
+    <div class="sum-detail">${unit} comprados</div>
+  </div>
+  <div class="sum-card">
+    <div class="sum-label">Usado</div>
+    <div class="sum-value">${fmt(totalUsed)}</div>
+    <div class="sum-detail">${unit} en cortes</div>
+  </div>
+  <div class="sum-card">
+    <div class="sum-label">Desperdicio</div>
+    <div class="sum-value">${fmt(totalWaste)}</div>
+    <div class="sum-detail">${((totalWaste/totalMat)*100).toFixed(1)}% del total</div>
+  </div>
+</div>
+
+<!-- DETALLE POR VIGA -->
+<div class="sec-title">🔎 Detalle por Viga</div>
+${beams.map(b => {
+  const ec = b.efficiency >= 90 ? 'eff-green' : b.efficiency >= 70 ? 'eff-yellow' : 'eff-red';
+  return `<div class="beam-row">
+    <div class="beam-row-header">
+      <span class="beam-id">Viga #${b.id}</span>
+      <span>Largo: <strong>${fmt(b.beamLength)} ${unit}</strong></span>
+      <span>Usado: <strong>${fmt(b.usedLength)} ${unit}</strong></span>
+      <span>Sobrante: <strong>${fmt(b.remaining)} ${unit}</strong></span>
+      <span class="beam-eff ${ec}">${b.efficiency.toFixed(1)}%</span>
+    </div>
+    ${beamBar(b)}
+    <div class="cuts-list" style="margin-top:6px">
+      ${b.cuts.map(c=>`<span class="cut-pill">${fmt(c)} ${unit}</span>`).join('')}
+      ${b.remaining > 0 ? `<span class="waste-pill">↩ ${fmt(b.remaining)} ${unit} sobrante</span>` : ''}
+    </div>
+  </div>`;
+}).join('')}
+
+<!-- FOOTER -->
+<div class="rpt-footer">
+  <span>Generado por CutOptima</span>
+  <span>${now}</span>
+  <span>Total: ${beams.length} vigas · ${totalCuts} cortes · Eficiencia: ${avgEff.toFixed(1)}%</span>
+</div>
+
+</body></html>`;
+
+  const w = window.open('', '_blank');
+  w.document.write(html);
+  w.document.close();
+}
+
+/* ════════════════════════════════════════════════
+   EXPORT
+════════════════════════════════════════════════ */
+function exportToExcel() {
+  if (!lastResult) return;
+  const { beams, validCuts, unit, beamType, kerf } = lastResult;
+  const totalWaste = beams.reduce((s,b)=>s+b.remaining,0);
+  const avgEff     = beams.reduce((s,b)=>s+b.efficiency,0)/beams.length;
+
+  const summary = [
+    ['CutOptima — Reporte de Optimización'],
+    [],['RESUMEN'],
+    ['Perfil', beamType],
+    ['Vigas usadas', beams.length],
+    ['Eficiencia promedio', avgEff.toFixed(2)+'%'],
+    ['Desperdicio total', fmt(totalWaste)+' '+unit],
+    [],['PATRONES'],
+    ['Patrón','Repeticiones','Largo viga','Vigas IDs','Cortes','Sobrante'],
+  ];
+  const patternMap=new Map();
+  beams.forEach(b=>{
+    const key=b.beamLength+'|'+b.cuts.slice().sort((a,c)=>c-a).join(',');
+    if(!patternMap.has(key)) patternMap.set(key,{cuts:b.cuts,beamLength:b.beamLength,count:0,ids:[]});
+    patternMap.get(key).count++; patternMap.get(key).ids.push(b.id);
+  });
+  Array.from(patternMap.values()).forEach((p,i)=>{
+    const used=p.cuts.reduce((s,c,j)=>s+c+(j>0?kerf:0),0);
+    summary.push([`Patrón ${i+1}`,p.count,fmt(p.beamLength)+' '+unit,p.ids.join(', '),p.cuts.join(' + '),fmt(p.beamLength-used)+' '+unit]);
+  });
+
+  const detail=[
+    ['DETALLE POR VIGA'],
+    ['Viga #','Largo','Cortes','Usado','Sobrante','Eficiencia'],
+    ...beams.map(b=>[b.id,fmt(b.beamLength)+' '+unit,b.cuts.join(' + '),fmt(b.usedLength)+' '+unit,fmt(b.remaining)+' '+unit,b.efficiency.toFixed(2)+'%'])
+  ];
+
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(summary),'Resumen');
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(detail),'Detalle');
+  XLSX.writeFile(wb,'CutOptima_Reporte.xlsx');
+}
+
+/* ════════════════════════════════════════════════
+   HELPERS
+════════════════════════════════════════════════ */
+function el(id) { return document.getElementById(id); }
+function fmt(n) { return parseFloat((+n).toFixed(2)).toLocaleString('es-CL'); }
+function effClass(p) { return p>=90?'green':p>=70?'yellow':'red'; }
+function showError(msg) {
+  el('calc-error').innerHTML = msg ? `<div class="alert alert-error" style="max-width:700px;margin:0 auto">⚠ ${msg}</div>` : '';
+}
+function resetAll() {
+  cutRows=[]; stockRows=[]; autoLengthRows=[]; rowCounter=0;
+  multiProfiles=[]; multiResults=[];
+  renderCutRows(); renderStockRows(); renderAutoLengthRows();
+  ['beamType','fixedLength','fixedQty','kerf','minCut','autoMaxQty','weightPerM','pricePerM'].forEach(id=>{
+    const e=el(id); if(e) e.value='';
+  });
+  el('results-section').classList.remove('visible');
+  el('multi-results-section').classList.remove('visible');
+  el('exportBtn').style.display='none';
+  el('printBtn').style.display='none';
+  el('calc-error').innerHTML='';
+  const mce=el('multi-calc-error'); if(mce) mce.innerHTML='';
+  const fp=el('file-preview'); if(fp) fp.innerHTML='';
+  const mfp=el('multi-file-preview'); if(mfp) mfp.innerHTML='';
+  const mps=el('multi-profiles-section'); if(mps) mps.style.display='none';
+  const mcb=el('multiCalcBtn'); if(mcb) mcb.style.display='none';
+  lastResult=null;
+}
+
+/* ════════════════════════════════════════════════
+   EXAMPLE DATA
+════════════════════════════════════════════════ */
+function loadExample() {
+  if (appMode === 'multi') { loadMultiExample(); return; }
+  resetAll();
+  el('beamType').value = 'HEB 200';
+  el('kerf').value     = '3';
+  el('minCut').value   = '100';
+  el('unit').value     = 'mm';
+  el('weightPerM').value = '61.3';
+  el('pricePerM').value  = '4500';
+
+  // Switch to AUTO mode with 6000 and 12000
+  selectMode('auto');
+  addAutoLengthRow(6000);
+  addAutoLengthRow(12000);
+  el('autoMaxQty').value = '20';
+
+  const cuts = [
+    {length:4800,qty:2},{length:3500,qty:3},{length:2500,qty:4},
+    {length:1800,qty:6},{length:1200,qty:8},{length:950,qty:5},
+    {length:750,qty:10},{length:500,qty:7},{length:300,qty:12},
+  ];
+  cuts.forEach(c => {
+    const id = ++rowCounter;
+    cutRows.push({ id, length:c.length, qty:c.qty });
+  });
+  renderCutRows();
+}
+
+function loadMultiExample() {
+  resetAll();
+  el('mkerf').value   = '3';
+  el('mminCut').value = '100';
+  el('munit').value   = 'mm';
+  addMultiBeamLen(6000); addMultiBeamLen(12000);
+  multiProfiles = [
+    { type:'HEB 200', weightPerM:61.3, pricePerM:4500, cuts:[{length:4800,qty:2},{length:3500,qty:3},{length:2500,qty:4},{length:1800,qty:6}] },
+    { type:'IPE 300', weightPerM:42.2, pricePerM:3200, cuts:[{length:5500,qty:1},{length:4000,qty:2},{length:2200,qty:5},{length:900,qty:8}] },
+    { type:'UPN 160', weightPerM:18.8, pricePerM:1800, cuts:[{length:3000,qty:3},{length:1500,qty:6},{length:800,qty:10}] },
+  ];
+  const totalCuts = multiProfiles.reduce((s,p)=>s+p.cuts.reduce((ss,c)=>ss+c.qty,0),0);
+  el('multi-file-preview').innerHTML = `<div class="alert alert-success">✅ Ejemplo cargado: ${multiProfiles.length} perfiles · ${totalCuts} cortes</div>`;
+  el('multi-profiles-section').style.display = '';
+  el('multiCalcBtn').style.display = '';
+  renderProfileCards();
+}
+
+/* ════════════════════════════════════════════════
+   INIT
+════════════════════════════════════════════════ */
+document.addEventListener('DOMContentLoaded', () => {
+  // Default 3 empty cut rows
+  addCutRow(); addCutRow(); addCutRow();
+  // Default 2 stock rows for multi mode
+  addStockRow(6000, 10); addStockRow(12000, 10);
+  // Default 2 auto length rows
+  addAutoLengthRow(6000); addAutoLengthRow(12000);
+  // Default 2 multi beam lengths
+  addMultiBeamLen(6000); addMultiBeamLen(12000);
+  // Show only fixed panel
+  el('panel-multi').style.display = 'none';
+  el('panel-auto').style.display  = 'none';
+});
+</script>
+</body>
+</html>
